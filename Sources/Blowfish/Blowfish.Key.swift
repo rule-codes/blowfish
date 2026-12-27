@@ -16,3 +16,15 @@ extension Blowfish {
         }
     }
 }
+
+extension Blowfish.Key {
+    public init(_ salt: Blowfish.Salt) {
+        words = [
+            salt.first.left, salt.first.right, salt.second.left, salt.second.right,
+            salt.first.left, salt.first.right, salt.second.left, salt.second.right,
+            salt.first.left, salt.first.right, salt.second.left, salt.second.right,
+            salt.first.left, salt.first.right, salt.second.left, salt.second.right,
+            salt.first.left, salt.first.right,
+        ]
+    }
+}

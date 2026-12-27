@@ -105,4 +105,13 @@ struct `Blowfish Tests` {
         salted.encrypt(&second)
         #expect(first != second)
     }
+
+    @Test
+    func `the key of a salt is the key of its bytes`() throws {
+        let salt = Blowfish.Salt(Blowfish.Block(0x0123_4567_89AB_CDEF), Blowfish.Block(0xFEDC_BA98_7654_3210))
+        var (first, second) = (Blowfish.Block(0), Blowfish.Block(0))
+        Blowfish(key: Blowfish.Key(salt)).encrypt(&first)
+        Blowfish(key: try Self.key("0123456789ABCDEFFEDCBA9876543210")).encrypt(&second)
+        #expect(first == second)
+    }
 }
