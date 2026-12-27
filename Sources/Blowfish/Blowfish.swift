@@ -1,102 +1,77 @@
 public struct Blowfish: Sendable {
-    var subkeys: InlineArray<18, UInt32>
-
-    var box0: InlineArray<256, UInt32>
-    var box1: InlineArray<256, UInt32>
-    var box2: InlineArray<256, UInt32>
-    var box3: InlineArray<256, UInt32>
-
-    init() {
-        subkeys = Self.subkeys
-        box0 = Self.box0
-        box1 = Self.box1
-        box2 = Self.box2
-        box3 = Self.box3
-    }
+    var words: [UInt32]
 }
 
 extension Blowfish {
-    public static var initial: Self { Self() }
+    public static var initial: Self { Self(words: digits) }
 
     public init(key: Key) {
-        self.init()
+        self = .initial
         expand(key)
     }
 }
 
 extension Blowfish {
+    static let boxes = 1024
+
+    static let count = 1042
+}
+
+extension Blowfish {
     public func encrypt(_ block: inout Block) {
-        var left = block.left ^ subkeys[0]
-        var right = block.right
-        var round = 1
-        while round < 17 {
-            right ^= mix(left) ^ subkeys[round]
-            left ^= mix(right) ^ subkeys[round &+ 1]
-            round &+= 2
-        }
-        block = Block(left: right ^ subkeys[17], right: left)
+        block = Self.encrypted(block, words.span)
     }
 
     public func decrypt(_ block: inout Block) {
-        var left = block.left ^ subkeys[17]
+        let words = words.span
+        var left = block.left ^ words[Self.boxes + 17]
         var right = block.right
         var round = 16
         while round > 0 {
-            right ^= mix(left) ^ subkeys[round]
-            left ^= mix(right) ^ subkeys[round &- 1]
-            round &-= 2
+            right ^= Self.mixed(left, words) ^ words[Self.boxes + round]
+            left ^= Self.mixed(right, words) ^ words[Self.boxes + round - 1]
+            round -= 2
         }
-        block = Block(left: right ^ subkeys[0], right: left)
+        block = Block(left: right ^ words[Self.boxes], right: left)
     }
 
     @inline(__always)
-    private func mix(_ half: UInt32) -> UInt32 {
-        let first = box0[Int(half >> 24)]
-        let second = box1[Int(half >> 16 & 0xff)]
-        let third = box2[Int(half >> 8 & 0xff)]
-        let fourth = box3[Int(half & 0xff)]
+    private static func encrypted(_ block: Block, _ words: Span<UInt32>) -> Block {
+        var left = block.left ^ words[boxes]
+        var right = block.right
+        var round = 1
+        while round < 17 {
+            right ^= mixed(left, words) ^ words[boxes + round]
+            left ^= mixed(right, words) ^ words[boxes + round + 1]
+            round += 2
+        }
+        return Block(left: right ^ words[boxes + 17], right: left)
+    }
+
+    @inline(__always)
+    private static func mixed(_ half: UInt32, _ words: Span<UInt32>) -> UInt32 {
+        let first = words[Int(half >> 24)]
+        let second = words[0x100 | Int(half >> 16 & 0xff)]
+        let third = words[0x200 | Int(half >> 8 & 0xff)]
+        let fourth = words[0x300 | Int(half & 0xff)]
         return ((first &+ second) ^ third) &+ fourth
     }
 }
 
 extension Blowfish {
     public mutating func expand(_ key: Key, salt: Salt = .zero) {
-        for index in subkeys.indices {
-            subkeys[index] ^= key.words[index]
+        var words = words.mutableSpan
+        for index in 0..<18 {
+            words[Self.boxes + index] ^= key.words[index]
         }
         var block = Block(left: 0, right: 0)
-        var (next, after) = (salt.first, salt.second)
-        for index in 0..<9 {
-            chain(&block, &next, &after)
-            subkeys[2 * index] = block.left
-            subkeys[2 * index + 1] = block.right
+        for index in 0..<521 {
+            let half = index % 2 == 0 ? salt.first : salt.second
+            block = Block(left: block.left ^ half.left, right: block.right ^ half.right)
+            block = Self.encrypted(block, words.span)
+            let place = (Self.boxes + 2 * index) % Self.count
+            words[place] = block.left
+            words[place + 1] = block.right
         }
-        for index in 0..<128 {
-            chain(&block, &next, &after)
-            box0[2 * index] = block.left
-            box0[2 * index + 1] = block.right
-        }
-        for index in 0..<128 {
-            chain(&block, &next, &after)
-            box1[2 * index] = block.left
-            box1[2 * index + 1] = block.right
-        }
-        for index in 0..<128 {
-            chain(&block, &next, &after)
-            box2[2 * index] = block.left
-            box2[2 * index + 1] = block.right
-        }
-        for index in 0..<128 {
-            chain(&block, &next, &after)
-            box3[2 * index] = block.left
-            box3[2 * index + 1] = block.right
-        }
-    }
-
-    @inline(__always)
-    private func chain(_ block: inout Block, _ next: inout Block, _ after: inout Block) {
-        block = Block(left: block.left ^ next.left, right: block.right ^ next.right)
-        encrypt(&block)
-        (next, after) = (after, next)
     }
 }
