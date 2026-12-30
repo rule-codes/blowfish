@@ -30,7 +30,7 @@ struct `Blowfish Differential Tests` {
             on: Test::Test.Differential.inputs(length: 81)
         ) { input in
             let (block, key) = Self.parts(input)
-            guard let schedule = try? Blowfish.Key(key.map(\.bitPattern)) else { return [] }
+            guard let schedule = try? Blowfish.Key(key) else { return [] }
             let cipher = Blowfish(key: schedule)
             var encrypted = Blowfish.Block(block.reduce(0) { $0 << 8 | UInt64($1.bitPattern) })
             var decrypted = encrypted

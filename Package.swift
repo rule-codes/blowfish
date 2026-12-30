@@ -5,9 +5,26 @@ let package = Package(
     name: "blowfish",
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
     products: [.library(name: "Blowfish", targets: ["Blowfish"])],
+    dependencies: [
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+    ],
     targets: [
-        .target(name: "Blowfish"),
-        .testTarget(name: "Blowfish Tests", dependencies: [.target(name: "Blowfish")]),
+        .target(
+            name: "Blowfish",
+            dependencies: [
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
+            ]
+        ),
+        .testTarget(
+            name: "Blowfish Tests",
+            dependencies: [
+                .target(name: "Blowfish"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
+            ]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

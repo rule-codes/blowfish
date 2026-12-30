@@ -1,5 +1,7 @@
+public import Cardinal
+
 extension Blowfish {
     public enum Error: Swift.Error, Hashable {
-        case keyLength(Int)
+        case keyLength(Cardinal)
     }
 }

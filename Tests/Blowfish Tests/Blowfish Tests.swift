@@ -1,10 +1,12 @@
 import Blowfish
+import Byte
+import Cardinal
 import Testing
 
 struct `Blowfish Tests` {
     static func key(_ hex: String) throws -> Blowfish.Key {
         let digits = hex.compactMap(\.hexDigitValue)
-        return try Blowfish.Key(stride(from: 0, to: digits.count, by: 2).map { UInt8(digits[$0] * 16 + digits[$0 + 1]) })
+        return try Blowfish.Key(stride(from: 0, to: digits.count, by: 2).map { Byte(bitPattern: UInt8(digits[$0] * 16 + digits[$0 + 1])) })
     }
 
     @Test(
@@ -78,10 +80,10 @@ struct `Blowfish Tests` {
         #expect(UInt64(block) == plain)
     }
 
-    @Test(arguments: [0, 73])
-    func `a key outside 1 to 72 bytes is refused`(count: Int) {
+    @Test(arguments: [0, 73] as [Cardinal])
+    func `a key outside 1 to 72 bytes is refused`(count: Cardinal) {
         #expect(throws: Blowfish.Error.keyLength(count)) {
-            try Blowfish.Key([UInt8](repeating: 0x2a, count: count))
+            try Blowfish.Key([Byte](repeating: Byte(bitPattern: 0x2a), count: count))
         }
     }
 
