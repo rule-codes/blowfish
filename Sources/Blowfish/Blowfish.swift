@@ -2,6 +2,12 @@ public struct Blowfish: Sendable {
     var words: [UInt32]
 }
 
+@available(*, unavailable, message: "the state is secret, and the time of a comparison tells it")
+extension Blowfish: Equatable {}
+
+@available(*, unavailable, message: "the state is secret, and the time of a comparison tells it")
+extension Blowfish: Hashable {}
+
 extension Blowfish {
     public static var initial: Self { Self(words: digits) }
 
